@@ -829,9 +829,12 @@ def player_bar(voice: str, speed: float) -> Div:
                 aria_label="Jump to a sentence anywhere in the article",
                 title="Drag to jump to a sentence anywhere in the article",
             ),
-            Span(
-                "0:00", id="doc-duration", cls="playhead-time",
-                title="Estimated total article duration (refines as more of it is generated)",
+            # A button: tapping switches between total and time remaining
+            # (static/player.js, remembered per browser).
+            Button(
+                "0:00", type="button", id="doc-duration", cls="playhead-time time-toggle",
+                aria_pressed="false",
+                title="Estimated total article duration -- tap to show time remaining",
             ),
             cls="playhead-row",
         ),

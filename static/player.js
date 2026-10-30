@@ -434,16 +434,45 @@
   const docDurationEl = document.getElementById("doc-duration");
   let docSeekDragging = false;
 
+  // The right-hand label shows either the total or the time remaining
+  // ("-12:34"); tapping it switches, remembered per browser. Remaining
+  // follows the slider while it's being dragged.
+  const SHOW_REMAINING_KEY = "lector.showRemaining";
+  let showRemaining = false;
+  try { showRemaining = localStorage.getItem(SHOW_REMAINING_KEY) === "1"; } catch (err) { /* ignore */ }
+  let docTotal = 0;
+
+  function renderDocDuration(elapsed) {
+    if (!docDurationEl) return;
+    docDurationEl.textContent = showRemaining
+      ? `-${formatTime(Math.max(0, docTotal - elapsed))}`
+      : formatTime(docTotal);
+    docDurationEl.setAttribute("aria-pressed", String(showRemaining));
+    docDurationEl.title = showRemaining
+      ? "Estimated time remaining at this speed -- tap to show the total"
+      : "Estimated total article duration -- tap to show time remaining";
+  }
+
   function updateDocSeekUI(withinSegElapsed) {
     if (!docSeek) return;
     const { elapsed, total } = docElapsedAndTotal(withinSegElapsed);
+    docTotal = total;
     docSeek.max = String(total || 0);
     docSeek.disabled = !total;
-    docDurationEl.textContent = formatTime(total);
-    if (docSeekDragging) return;
+    if (docSeekDragging) {
+      renderDocDuration(parseFloat(docSeek.value));
+      return;
+    }
+    renderDocDuration(elapsed);
     docElapsedEl.textContent = formatTime(elapsed);
     docSeek.value = String(elapsed);
   }
+
+  docDurationEl?.addEventListener("click", () => {
+    showRemaining = !showRemaining;
+    try { localStorage.setItem(SHOW_REMAINING_KEY, showRemaining ? "1" : "0"); } catch (err) { /* ignore */ }
+    renderDocDuration(parseFloat(docSeek.value) || 0);
+  });
 
   if (docSeek) {
     ["pointerdown", "touchstart"].forEach((evt) => {
@@ -451,6 +480,7 @@
     });
     docSeek.addEventListener("input", () => {
       docElapsedEl.textContent = formatTime(parseFloat(docSeek.value));
+      renderDocDuration(parseFloat(docSeek.value));
     });
     docSeek.addEventListener("change", () => {
       docSeekDragging = false;

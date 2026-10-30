@@ -88,3 +88,9 @@ def test_mdns_address_shown_first_alongside_ip():
     assert 'href="http://host.local:5001"' in line
     assert line.index("host.local") < line.index("192.0.2.10")
     assert 'data-url="http://host.local:5001"' in html
+
+
+def test_doc_duration_is_a_total_remaining_toggle():
+    html = to_xml(comp.player_bar("af_heart", 1.0))
+    tag = html[html.rindex("<", 0, html.index('id="doc-duration"')):].split(">", 1)[0]
+    assert tag.startswith("<button") and 'aria-pressed="false"' in tag

@@ -10,6 +10,11 @@ use the section as the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+- Tap the article's total time in the player to show the time remaining
+  instead (`-12:34`, at your current speed); tap again to switch back.
+  Each browser remembers your choice.
+
 ## [1.3.0] - 2026-10-30
 
 ### Added
