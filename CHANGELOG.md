@@ -14,6 +14,14 @@ use the section as the GitHub release notes.
 - Tap the article's total time in the player to show the time remaining
   instead (`-12:34`, at your current speed); tap again to switch back.
   Each browser remembers your choice.
+- `SETUP.md` (setting up a new Mac, including as an always-on server) and
+  `MIGRATION.md` (moving your library to another machine).
+
+### Fixed
+- Deleting a PDF article now removes its original PDF even if the project
+  folder has been renamed or moved since it was uploaded. Lector used to
+  store each PDF's full path, which went stale after a move; it now finds
+  the file from the article id, and updates old entries on startup.
 
 ## [1.3.0] - 2026-10-30
 

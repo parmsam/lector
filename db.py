@@ -22,6 +22,22 @@ DATA_DIR.mkdir(exist_ok=True)
 (DATA_DIR / "audio_cache").mkdir(exist_ok=True)
 
 DB_PATH = DATA_DIR / "library.db"
+PDF_DIR = DATA_DIR / "pdfs"
+
+
+def pdf_file(article_id: int, pdf_dir: Path | None = None) -> Path:
+    """Where an article's kept original PDF lives. Always derived from the id,
+    never read back from the `pdf_path` column: an absolute path stored there
+    goes stale as soon as the project folder is renamed or moved to another
+    machine (see MIGRATION.md). `pdf_dir` defaults to PDF_DIR at call time so
+    tests can monkeypatch it."""
+    return (pdf_dir or PDF_DIR) / f"{article_id}.pdf"
+
+
+def _pdf_path_value(article_id: int) -> str:
+    """What `pdf_path` holds for an article with a kept PDF: a path relative to
+    DATA_DIR. It only records *that* a PDF was kept; use pdf_file() to find it."""
+    return f"pdfs/{article_id}.pdf"
 
 
 def normalize_newlines(markdown: str) -> str:
@@ -75,6 +91,15 @@ def get_db(path: str | Path = DB_PATH) -> Database:
         articles.add_column("folder", str)
     if "last_played_at" not in existing_columns:
         articles.add_column("last_played_at", str)
+
+    # Older versions stored each kept PDF's absolute path, which breaks when
+    # the project folder moves. Rewrite any of those to the relative form
+    # (a no-op once done). The file itself is found via pdf_file() either way.
+    db.execute(
+        "UPDATE articles SET pdf_path = 'pdfs/' || id || '.pdf' "
+        "WHERE pdf_path IS NOT NULL AND pdf_path != '' "
+        "AND pdf_path != 'pdfs/' || id || '.pdf'"
+    )
 
     # Per-folder sort override (independent of the global "Sort by" and of
     # sibling folders) -- a folder has no row of its own anywhere else (see
@@ -283,9 +308,10 @@ def update_article_markdown(db: Database, article_id: int, markdown: str) -> Non
     )
 
 
-def set_pdf_path(db: Database, article_id: int, pdf_path: str) -> None:
+def mark_pdf_kept(db: Database, article_id: int) -> None:
+    """Record that the article's original PDF was saved to pdf_file(article_id)."""
     articles = get_articles_table(db)
-    articles.update({"pdf_path": pdf_path}, article_id)
+    articles.update({"pdf_path": _pdf_path_value(article_id)}, article_id)
 
 
 def update_progress(db: Database, article_id: int, *, segment_index: int, voice: str, speed: float) -> None:

@@ -285,9 +285,8 @@ def _create_article_from_upload(filename: str, raw: bytes, *, folder: str | None
             markdown=markdown, source_type="pdf", original_filename=filename, folder=folder,
         )
         if pdf_ingest.KEEP_ORIGINAL_PDFS:
-            pdf_path = db.DATA_DIR / "pdfs" / f"{article.id}.pdf"
-            pdf_path.write_bytes(raw)
-            db.set_pdf_path(DB, article.id, str(pdf_path))
+            db.pdf_file(article.id).write_bytes(raw)
+            db.mark_pdf_kept(DB, article.id)
         return article
 
     return None
@@ -369,8 +368,9 @@ def _delete_article_and_files(article_id: int) -> bool:
     if article is None:
         return False
     cache.delete_article_cache(article.content_hash, DB)
-    if article.pdf_path:
-        Path(article.pdf_path).unlink(missing_ok=True)
+    # Derived from the id, not the stored pdf_path, so a library copied from
+    # another machine (or an older version's absolute path) still cleans up.
+    db.pdf_file(article.id).unlink(missing_ok=True)
     return True
 
 

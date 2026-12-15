@@ -83,6 +83,10 @@ brew install espeak-ng   # if not already installed
 uv sync                  # installs all Python dependencies into .venv, downloads Python 3.12 if needed
 ```
 
+Setting up a new machine from scratch (or as an always-on server)? See
+[`SETUP.md`](SETUP.md). Moving your library to another machine? See
+[`MIGRATION.md`](MIGRATION.md).
+
 ## Running
 
 ```bash
